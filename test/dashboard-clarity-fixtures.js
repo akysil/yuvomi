@@ -129,7 +129,7 @@ export async function refreshSlices(widgetConfig, old) {
       asked.push(path);
       if (path === '/waste/occurrences/next') return { data: [{ type: { id: 1, name: 'Papier' }, next: { date_key: '2026-11-05' } }] };
       if (path === '/waste/sources') return { data: [] };
-      if (path === '/health/cycle/periods') return { data: [{ start_date: '2026-10-29' }] };
+      if (path === '/health/cycle/periods?user_id=1') return { data: [{ start_date: '2026-10-29' }] };
       if (path === '/health/cycle/settings') return { data: {} };
       if (path.startsWith('/dashboard')) return { urgentTasks: [] };
       return { data: [] };

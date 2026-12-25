@@ -386,7 +386,7 @@
     "test:health-labs": "node --loader ./test/test-browser-loader.mjs --test test/test-health-labs.js",
     "test:health-activity": "node --loader ./test/test-browser-loader.mjs --test test/test-health-activity.js",
     "test:health-overview": "node --loader ./test/test-browser-loader.mjs --test test/test-health-overview.js",
-    "test:health-cycle": "node --loader ./test/test-browser-loader.mjs --test test/test-health-cycle.js",
+    "test:health-cycle": "node --loader ./test/test-browser-loader.mjs --test test/test-health-cycle.js test/test-dashboard-cycle.js",
     "test:health-export": "node --test test/test-health-export.js",
     "test:health-structure": "node scripts/with-env.mjs DB_PATH=:memory: node --test test/test-health-structure.js",
     "test:health-prevention": "node --test test/test-health-prevention.js",

@@ -15,12 +15,16 @@ export function installSlices(ses: OverviewSession): void {
   // bleibt sonst undefined = „noch nie geladen"; der stille Refresh setzt ihn
   // zurueck und holt neu). Ein Fehler lässt die Kachel auf ihren
   // Onboarding-Empty fallen, statt das Dashboard zu kippen.
+  // Ohne user_id lieferte die Route auch Perioden, die andere mit dem Haushalt
+  // teilen; ist die eigene Id unbekannt, wird deshalb nichts gefragt.
   ses.ensureCycleSlice = async function ensureCycleSlice() {
     if (ses.data.cycle !== undefined) return;
     if (isModuleDisabled('health')) return;
+    const ownId = ses.user?.id;
+    if (!ownId) return;
     try {
       const [periodsRes, settingsRes] = await Promise.all([
-        api.get('/health/cycle/periods'),
+        api.get(`/health/cycle/periods?user_id=${ownId}`),
         api.get('/health/cycle/settings').catch(() => ({ data: {} })),
       ]);
       ses.data.cycle = { periods: periodsRes.data || [], settings: settingsRes.data || {} };
