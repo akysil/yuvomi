@@ -63,6 +63,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   runs across the whole row before it closes. Undo is offered as before.
 
 ### Fixed
+- **The cycle tile on the overview counts only your own cycle.** When another member shared a period
+  with the household and it was newer than yours, the tile counted from that one and showed the
+  wrong cycle day.
 - **The navigation bar on phones no longer flutters at the end of a page** (#3577). A short swipe up
   and down there closed the bar, and reaching the end opened it again at once.
 - **The status ring of a finished or started task reacts to the mouse again** (#3700). It takes the
