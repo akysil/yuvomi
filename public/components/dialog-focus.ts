@@ -12,6 +12,7 @@ export interface FocusMemo {
   cls: string | null;
   data: Record<string, string | undefined>;
   rowId: string | null;
+  popoverTarget: string | null;
 }
 
 interface LastRestore {
@@ -203,6 +204,7 @@ export function rememberFocus(el: (Element & Partial<HTMLElement>) | null): Focu
   return {
     el: el as HTMLElement,
     id: el.id || null,
+    popoverTarget: el.getAttribute?.('popovertarget') || null,
     tag: el.tagName,
     // Als Attribut lesen: bei SVG ist `className` ein Objekt, kein String.
     cls: el.getAttribute?.('class') ?? null,
@@ -227,7 +229,7 @@ export function rememberFocus(el: (Element & Partial<HTMLElement>) | null): Focu
  * Selektor-String, weil ein Attributwert Anfuehrungszeichen enthalten darf und
  * ein gebauter Selektor daran zerbraeche.
  *
- * Ohne data-Attribute wird NICHT gesucht: Tag und Klasse allein treffen
+ * Ohne Zeilen-, Menue- oder data-Identitaet wird NICHT gesucht: Tag und Klasse allein treffen
  * irgendeinen Knopf derselben Sorte, und ein falsches Fokusziel ist schlimmer
  * als keines.
  */
@@ -237,7 +239,14 @@ function _findAgain(memo: FocusMemo): HTMLElement | null {
     if (byId) return byId;
   }
   const alle = Object.keys(memo.data);
-  if (!alle.length && memo.rowId === null) return null;
+  if (!alle.length && memo.rowId === null) {
+    // Am Mehr-Knopf einer Aufgabenzeile traegt nur das Ziel des Menues die
+    // Identitaet. Ein Menue kann mehrere Ausloeser haben: dann nicht raten.
+    if (!memo.popoverTarget) return null;
+    const triggers = [...document.querySelectorAll<HTMLElement>('[popovertarget]')]
+      .filter((el) => el.tagName === memo.tag && el.getAttribute('popovertarget') === memo.popoverTarget);
+    return triggers.length === 1 ? triggers[0] : null;
+  }
   // ZWEI ANLAEUFE, weil nicht jedes data-Feld Identitaet traegt. Der
   // Umbenennen-Knopf einer Teilaufgabe fuehrt `data-action` und `data-id` -
   // aber auch `data-title`, und genau das aendert sich beim Umbenennen. Ein

@@ -16,6 +16,7 @@ import { loadTasks, loadTaskForEdit, loadReminderForTask } from './data.ts';
 import { DOER_PANEL_PREFIX, doerPanelTaskId } from './views/card.ts';
 import { EXIT_HOLD_MS, reloadWithRowMotion } from './row-motion.ts';
 import { toggleTaskStatus, acknowledgeStatusToggle, taskSnapshot, toggleFailedSentence, completeTaskFor } from './status-toggle.ts';
+import { openTaskModal } from './dialogs/task-modal.ts';
 import { handleRenameSubtask, handleDeleteSubtask } from './dialogs/task-save.ts';
 import { toggleTaskSelection } from './bulk.ts';
 import { openTaskView, openTaskSheet } from './master-detail.ts';
@@ -400,14 +401,24 @@ export function wireTaskList(container: HTMLElement) {
 
     // LISTE + DETAIL: ab der Schwelle waehlt der Titel die Zeile aus, und das
     // Detail steht rechts daneben; darunter oeffnet er wie bisher das Sheet.
-    // Der Stift steht in der Spaltenform nicht (tasks.css), er fuehrt deshalb
-    // weiter den Weg unter der Schwelle.
     if (action === 'open-task') {
       if (taskState.taskMd) taskState.taskMd.open(id, target);
       else await openTaskSheet(id!, container);
     }
 
-    if (action === 'edit-task') await openTaskSheet(id!, container);
+    if (action === 'edit-task') {
+      // Das Modal soll den Fokus zum Mehr-Knopf zurueckgeben, nicht ins geschlossene Menue.
+      target.closest('.task-card')?.querySelector<HTMLElement>('.row-action--more')?.focus();
+      try {
+        const [task, reminder] = await Promise.all([
+          loadTaskForEdit(id!),
+          loadReminderForTask(id!),
+        ]);
+        openTaskModal({ task, users: state.users, reminder }, container);
+      } catch {
+        showToast(t('tasks.loadError'), 'danger');
+      }
+    }
 
     if (action === 'archive-task' || action === 'unarchive-task') {
       const archive = action === 'archive-task';
