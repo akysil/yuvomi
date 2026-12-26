@@ -14,6 +14,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { withTasks, taskRow, settle, rowsDrawn } from './tasks-harness.js';
+import { rememberFocus, restoreFocusAfterClose, refocusAfterRender, forgetRestore } from '../public/components/dialog-focus.ts';
 import * as litMarkup from './lit-markup.js';
 import { pushOverlay, dropOverlay, whenHistorySettled } from '../public/utils/overlay-history.ts';
 import { sheet, stylesheet, token, DESKTOP, PHONE } from './css-cascade.js';
@@ -229,6 +230,19 @@ async function openFromRow(page, action) {
   return { host, prompted };
 }
 
+test('Bearbeiten im Zeilenmenue oeffnet direkt das Formular mit Mehr als Fokusziel', async () => {
+  for (const width of [390, 1440]) {
+    await withTasks({ width, answers: { '/tasks/7': { data: taskRow() } } }, async (page) => {
+      const more = one(page.container, '[popovertarget="task-menu-7"]');
+      const { opened } = await antippen(page, 'edit-task');
+      assert.equal(opened, 1, `Formular bei ${width}px`);
+      assert.equal(page.opened.at(-1).title, 'tasks.editTask');
+      // Das echte Modal merkt sich beim Oeffnen den Fokus fuer die Rueckkehr.
+      assert.ok(page.doc.activeElement === more);
+    });
+  }
+});
+
 test('Teilaufgabe aus der Liste: kein Dialog, die Leseansicht oeffnet mit offener Eingabezeile (A3 P1-1)', async () => {
   await withTasks({ width: 500, answers: { '/tasks/7': { data: taskRow() } } }, async (page) => {
     const { host, prompted } = await openFromRow(page, 'add-subtask');
@@ -306,6 +320,43 @@ test('Anlegen: die neue Zeile zieht erst ein, wenn der Dialog zu ist und die Lis
       delete g.__whenModalClosed;
       delete g.__expandIn;
       delete g.__rruleValues;
+    }
+  });
+});
+
+test('Bearbeiten im Zeilenmenue: nach dem Speichern hat Mehr in der neu gezeichneten Zeile den Fokus', async () => {
+  const task = taskRow({ tags: [], documents: [], assigned_users: [] });
+  await withTasks({
+    width: 390, tasks: [taskRow({ id: 6 }), task],
+    answers: { '/tasks/7': { data: task } }, write: () => ({ data: task }),
+  }, async (page) => {
+    const selector = '[popovertarget="task-menu-7"]';
+    const before = one(page.container, selector);
+    await antippen(page, 'edit-task');
+    // Der Loader ersetzt das Modal. Seine Haken durchlaufen den echten Fokus-Rueckweg.
+    const memo = rememberFocus(document.activeElement);
+    const g = /** @type {any} */ (globalThis);
+    g.__rruleValues = RRULE_NONE;
+    g.__closeModal = () => {
+      one(page.doc, '.modal-overlay').remove();
+      restoreFocusAfterClose(memo);
+    };
+    g.__refocusAfterRender = refocusAfterRender;
+    try {
+      const form = drawTaskForm(page, { title: 'Muell raus' }, task);
+      form.focus();
+      await page.tasks.handleFormSubmit(/** @type {any} */ ({ preventDefault() {}, target: form }), {
+        container: /** @type {any} */ (page.container),
+      });
+      assert.ok(page.asked.includes('PUT /tasks/7'));
+      const after = one(page.container, selector);
+      assert.ok(after !== before, 'die Liste hat die Zeile ersetzt');
+      assert.ok(page.doc.activeElement === after, 'der Fokus steht wieder auf Mehr der Aufgabe 7');
+    } finally {
+      forgetRestore();
+      delete g.__rruleValues;
+      delete g.__closeModal;
+      delete g.__refocusAfterRender;
     }
   });
 });

@@ -63,6 +63,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   runs across the whole row before it closes. Undo is offered as before.
 
 ### Fixed
+- **Edit in a task row's More menu opens the form directly**. Closing the form returns focus
+  to More. The task title still opens the read view.
 - **Going back out of the document picker no longer shows an error.** In a form with attachments,
   the back gesture closed "Select document" and then reported that something went wrong. It now
   closes the picker like "Cancel" does and leaves the attachments as they were.
